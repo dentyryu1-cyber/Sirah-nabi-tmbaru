@@ -1,0 +1,23 @@
+<svg width="128" height="128" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="20" y1="20" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0B8"/>
+      <stop offset="50%" stop-color="#E5B454"/>
+      <stop offset="100%" stop-color="#A67119"/>
+    </linearGradient>
+    <radialGradient id="navyBg" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#19255A"/>
+      <stop offset="68%" stop-color="#0B1336"/>
+      <stop offset="100%" stop-color="#070D24"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" rx="44" fill="url(#navyBg)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="url(#g)" stroke-width="3.5" opacity="0.65"/>
+  <rect x="44" y="44" width="112" height="112" rx="6" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <rect x="44" y="44" width="112" height="112" rx="6" transform="rotate(45 100 100)" fill="none" stroke="url(#g)" stroke-width="4"/>
+  <path d="M70 132 V96 C70 78 85 65 100 58 C115 65 130 78 130 96 V132" stroke="url(#g)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <path d="M105 68 C98 68 93 73 93 80 C93 87 98 92 105 92 C100 90 98 85 98 80 C98 75 100 70 105 68 Z" fill="url(#g)"/>
+  <path d="M64 111 L100 118 L136 111 L136 136 L100 142 L64 136 Z" fill="url(#g)"/>
+  <path d="M68 107 C80 106 91 110 99 116 V137 C91 132 80 130 68 131 Z" fill="#FFFDF9"/>
+  <path d="M132 107 C120 106 109 110 101 116 V137 C109 132 120 130 132 131 Z" fill="#F6E8C8"/>
+</svg>
