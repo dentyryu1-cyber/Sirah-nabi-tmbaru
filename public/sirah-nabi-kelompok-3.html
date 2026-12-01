@@ -4382,50 +4382,26 @@
         id: "storybook_pria",
         name: "Narator Storybook (Laki-laki)",
         badge: "Storybook Pria",
-        desc: "Suara pria hangat, lembut & ekspresif seperti pendongeng buku cerita (Offline)",
+        desc: "Suara pria hangat, lembut & ekspresif seperti pendongeng buku cerita",
         icon: "🎙️",
-        mode: "offline_audio",
-        fallbackStyle: "storybook",
         preferGender: "male"
       },
       pendongeng_tegas: {
         id: "pendongeng_tegas",
         name: "Pencerita Sejarah (Laki-laki)",
         badge: "Sejarah Pria",
-        desc: "Suara pria berwibawa & mantap untuk kisah sejarah Sirah (Offline)",
+        desc: "Suara pria berwibawa & mantap untuk kisah sejarah Sirah",
         icon: "📖",
-        mode: "offline_audio",
-        fallbackStyle: "berwibawa",
         preferGender: "male"
       },
       narator_perempuan: {
         id: "narator_perempuan",
         name: "Narator Hangat (Perempuan)",
         badge: "Narator Wanita",
-        desc: "Suara perempuan lembut, tenang & jelas (Offline)",
+        desc: "Suara perempuan lembut, tenang & jelas",
         icon: "🌸",
-        mode: "offline_audio",
-        fallbackStyle: "lembut",
         preferGender: "female"
-      },
-      device: {
-        id: "device",
-        name: "Suara Perangkat (Bawaan)",
-        badge: "Suara Perangkat",
-        desc: "Gunakan suara bawaan browser / HP sebagai alternatif",
-        icon: "📱",
-        mode: "device",
-        fallbackStyle: null,
-        preferGender: "auto"
       }
-    };
-
-    const VOICE_STYLES = {
-      storybook: { id: "storybook", name: "Storybook Laki-laki", rate: 0.90, pitch: 0.80, gender: "male" },
-      lembut: { id: "lembut", name: "Lembut & Tenang", rate: 0.89, pitch: 0.96, gender: "auto" },
-      standar: { id: "standar", name: "Standar Jelas", rate: 0.96, pitch: 1.00, gender: "auto" },
-      berwibawa: { id: "berwibawa", name: "Berat & Berwibawa", rate: 0.91, pitch: 0.78, gender: "male" },
-      ceria: { id: "ceria", name: "Ramah & Ceria", rate: 1.04, pitch: 1.12, gender: "female" }
     };
 
     let ambientAudioUnlocked = false;
@@ -4866,56 +4842,9 @@
         .trim();
     }
 
-    function getVoiceStyle(overrideId) {
-      const id = overrideId || state.saved.voiceStyle || "storybook";
-      return VOICE_STYLES[id] || VOICE_STYLES.storybook;
-    }
-
     function getNarratorPersona() {
       const id = state.saved.narratorPersona || "storybook_pria";
       return NARRATOR_PERSONAS[id] || NARRATOR_PERSONAS.storybook_pria;
-    }
-
-    function getVoiceChoices() {
-      if (!("speechSynthesis" in window)) return [];
-      const voices = window.speechSynthesis.getVoices() || [];
-      const local = voices.filter(v => /^(id|ms|ar)/i.test(v.lang || ""));
-      const pool = local.length ? local : voices.slice(0, 14);
-      const seen = new Set();
-      return pool.filter(v => {
-        if (!v.voiceURI || seen.has(v.voiceURI)) return false;
-        seen.add(v.voiceURI);
-        return true;
-      });
-    }
-
-    function pickBestIndonesianVoice(preferGender = "auto") {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (state.saved.voiceUri) {
-        const custom = voices.find(v => v.voiceURI === state.saved.voiceUri);
-        if (custom) return custom;
-      }
-      const idVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("id"));
-      const msVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("ms"));
-      const pool = idVoices.length ? idVoices : msVoices;
-      if (preferGender === "male") {
-        const maleMatch = pool.find(v => /ardi|andika|rizky|budi|ahmad|male|pria|laki|man\b|david|daniel/i.test(v.name || ""));
-        if (maleMatch) return maleMatch;
-      } else if (preferGender === "female") {
-        const femaleMatch = pool.find(v => /gadis|damayanti|siti|female|wanita|perempuan|woman\b/i.test(v.name || ""));
-        if (femaleMatch) return femaleMatch;
-      }
-      const preferred = pool.find(v => /google|natural|neural|ardi|gadis/i.test(v.name || ""));
-      return preferred || pool[0] || voices[0] || null;
-    }
-
-    if (typeof window !== "undefined" && "speechSynthesis" in window && window.speechSynthesis.addEventListener) {
-      window.speechSynthesis.addEventListener("voiceschanged", () => {
-        if (document.getElementById("settings-modal")?.classList.contains("open")) {
-          openSettingsModal();
-        }
-      });
     }
 
     function selectNarratorPersona(personaId) {
@@ -4923,30 +4852,12 @@
       stopSpeech();
       state.saved.narratorPersona = personaId;
       state.speechError = "";
-      const p = NARRATOR_PERSONAS[personaId];
-      if (p.fallbackStyle && VOICE_STYLES[p.fallbackStyle]) {
-        state.saved.voiceStyle = p.fallbackStyle;
-      }
       saveState();
       playFx("hop");
       if (document.getElementById("settings-modal")?.classList.contains("open")) {
         openSettingsModal();
       }
       render();
-    }
-
-    function selectVoiceStyle(styleId) {
-      if (!VOICE_STYLES[styleId]) return;
-      state.saved.voiceStyle = styleId;
-      saveState();
-      playFx("hop");
-      openSettingsModal();
-    }
-
-    function selectVoiceUri(uri) {
-      state.saved.voiceUri = uri || "";
-      saveState();
-      openSettingsModal();
     }
 
     const ttsAudioCache = new Map();
@@ -4983,10 +4894,8 @@
 
     const OFFLINE_AUDIO_BASE = "./assets/audio";
 
-    function canUseOfflineAudioFiles() {
-      if (typeof window === "undefined" || typeof fetch !== "function") return false;
-      if (window.location.protocol === "file:") return false;
-      return true;
+    function getOfflineAudioUrl(personaId, clipId) {
+      return `${OFFLINE_AUDIO_BASE}/${encodeURIComponent(personaId)}/${encodeURIComponent(clipId)}.mp3`;
     }
 
     async function fetchOfflineAudioClip(personaId, clipId, externalSignal) {
@@ -5096,122 +5005,95 @@
       render();
     }
 
-    function playDeviceNarration(spokenText, opts = {}) {
-      if (!("speechSynthesis" in window)) {
-        state.speaking = false;
-        state.kronologiSpeaking = false;
-        state.speechLoading = false;
-        state.speechError = "Browser ini belum mendukung suara perangkat.";
-        updateAmbientDucking();
-        if (typeof opts.onFinish === "function") opts.onFinish();
-        else refreshNarrationUI();
-        return false;
-      }
-      const vs = getVoiceStyle(opts.styleOverride);
-      const utter = new SpeechSynthesisUtterance(spokenText);
-      utter.lang = "id-ID";
-      utter.volume = 1.0;
-      utter.rate = vs.rate;
-      utter.pitch = vs.pitch;
-      const preferGender = opts.preferGender || vs.gender || "auto";
-      const voice = pickBestIndonesianVoice(preferGender);
-      if (voice) {
-        utter.voice = voice;
-        if (voice.lang) utter.lang = voice.lang;
-      }
-      let finished = false;
-      const done = () => {
-        if (finished) return;
-        finished = true;
-        state.speaking = false;
-        state.kronologiSpeaking = false;
-        state.speechLoading = false;
-        updateAmbientDucking();
-        if (typeof opts.onFinish === "function") opts.onFinish();
-        else refreshNarrationUI();
-      };
-      utter.onend = done;
-      utter.onerror = done;
-      state.speechLoading = false;
-      state.speaking = true;
-      state.kronologiSpeaking = Boolean(opts.isKronologi);
-      updateAmbientDucking();
-      window.speechSynthesis.speak(utter);
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      refreshNarrationUI();
-      return true;
+    async function playOfflineAudioUrl(url, sessionId) {
+      if (sessionId !== activeNarrationSession) return;
+      await new Promise((resolve, reject) => {
+        const audio = new Audio(url);
+        audio.volume = 1.0;
+        activeNarrationAudio = audio;
+        audio.onended = () => {
+          if (activeNarrationAudio === audio) activeNarrationAudio = null;
+          resolve();
+        };
+        audio.onerror = () => {
+          if (activeNarrationAudio === audio) activeNarrationAudio = null;
+          reject(new Error("File audio narator tidak dapat dimuat."));
+        };
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((playErr) => {
+            if (activeNarrationAudio === audio) activeNarrationAudio = null;
+            reject(playErr);
+          });
+        }
+      });
     }
 
     async function startNarration(rawText, opts = {}) {
       stopSpeech();
       unlockAudioForNarration();
       const sessionId = ++activeNarrationSession;
-      const spokenText = formatReadingText(rawText);
-      if (!spokenText) return false;
+      const clipId = opts.clipId;
+      if (!clipId) return false;
       const persona = getNarratorPersona();
+      const audioUrl = getOfflineAudioUrl(persona.id, clipId);
       state.speechError = "";
 
-      if (persona.mode === "offline_audio" && opts.clipId && canUseOfflineAudioFiles()) {
-        const controller = new AbortController();
-        activeNarrationAbort = controller;
-        state.speechLoading = true;
-        state.speaking = false;
+      const controller = new AbortController();
+      activeNarrationAbort = controller;
+      state.speechLoading = true;
+      state.speaking = false;
+      state.kronologiSpeaking = Boolean(opts.isKronologi);
+      refreshNarrationUI();
+
+      try {
+        let arrayBuf = null;
+        if (typeof fetch === "function" && window.location.protocol !== "file:") {
+          try {
+            arrayBuf = await fetchOfflineAudioClip(persona.id, clipId, controller.signal);
+          } catch (fetchErr) {
+            if (sessionId !== activeNarrationSession || (fetchErr?.name === "AbortError" && controller.signal.aborted)) {
+              return false;
+            }
+            arrayBuf = null;
+          }
+        }
+        if (sessionId !== activeNarrationSession) return false;
+
+        state.speechLoading = false;
+        state.speaking = true;
         state.kronologiSpeaking = Boolean(opts.isKronologi);
+        updateAmbientDucking();
         refreshNarrationUI();
 
-        try {
-          const arrayBuf = await fetchOfflineAudioClip(persona.id, opts.clipId, controller.signal);
-          if (sessionId !== activeNarrationSession) return false;
-
-          state.speechLoading = false;
-          state.speaking = true;
-          state.kronologiSpeaking = Boolean(opts.isKronologi);
-          updateAmbientDucking();
-          refreshNarrationUI();
-
+        if (arrayBuf) {
           await playOfflineAudioBuffer(arrayBuf, sessionId);
+        } else {
+          await playOfflineAudioUrl(audioUrl, sessionId);
+        }
 
-          if (sessionId === activeNarrationSession) {
-            state.speaking = false;
-            state.kronologiSpeaking = false;
-            state.speechLoading = false;
-            updateAmbientDucking();
-            if (typeof opts.onFinish === "function") opts.onFinish();
-            else refreshNarrationUI();
-          }
-          return true;
-        } catch (err) {
-          if (sessionId !== activeNarrationSession || (err?.name === "AbortError" && controller.signal.aborted)) {
-            return false;
-          }
-          state.speechLoading = false;
+        if (sessionId === activeNarrationSession) {
           state.speaking = false;
           state.kronologiSpeaking = false;
+          state.speechLoading = false;
           updateAmbientDucking();
-
-          if ("speechSynthesis" in window) {
-            state.speechError = "Menggunakan suara perangkat (file audio narator belum tersedia di folder lokal).";
-            return playDeviceNarration(spokenText, {
-              ...opts,
-              styleOverride: persona.fallbackStyle,
-              preferGender: persona.preferGender
-            });
-          }
-
-          state.speechError = err?.message || "Gagal memutar audio narator.";
-          refreshNarrationUI();
           if (typeof opts.onFinish === "function") opts.onFinish();
+          else refreshNarrationUI();
+        }
+        return true;
+      } catch (err) {
+        if (sessionId !== activeNarrationSession || (err?.name === "AbortError" && controller.signal.aborted)) {
           return false;
         }
+        state.speechLoading = false;
+        state.speaking = false;
+        state.kronologiSpeaking = false;
+        state.speechError = err?.message || "Gagal memutar audio narator.";
+        updateAmbientDucking();
+        refreshNarrationUI();
+        if (typeof opts.onFinish === "function") opts.onFinish();
+        return false;
       }
-
-      return playDeviceNarration(spokenText, {
-        ...opts,
-        styleOverride: persona.fallbackStyle,
-        preferGender: persona.preferGender
-      });
     }
 
     function testNarrationVoice() {
@@ -5221,11 +5103,7 @@
         return;
       }
       stopKronologiTour();
-      const persona = getNarratorPersona();
-      const sample = persona.preferGender === "male"
-        ? "Assalamu'alaikum. Pada tahun gajah di kota Makkah yang mulia, lahirlah seorang bayi yang kelak menjadi rahmat bagi seluruh alam, Muhammad Shallallahu alaihi wasallam."
-        : "Assalamu'alaikum. Ini adalah contoh suara narasi Sirah Nabi Muhammad Shallallahu alaihi wasallam.";
-      startNarration(sample, { isKronologi: false, clipId: "sample" });
+      startNarration("sample", { isKronologi: false, clipId: "sample" });
     }
 
     function stopSpeech() {
@@ -5248,9 +5126,6 @@
           activeNarrationAudio.src = "";
         } catch (e) {}
         activeNarrationAudio = null;
-      }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
       }
       state.speaking = false;
       state.speechLoading = false;
@@ -5346,7 +5221,7 @@
         runKronologiTourStep();
       };
 
-      const canSpeak = state.kronologiAutoNarrate && (canUseOfflineAudioFiles() || ("speechSynthesis" in window));
+      const canSpeak = Boolean(state.kronologiAutoNarrate);
       if (canSpeak) {
         let fallbackTimer = null;
         const spoke = speakKronologiLoc(loc, () => {
@@ -5360,7 +5235,7 @@
         render();
         if (spoke) {
           fallbackTimer = setTimeout(() => {
-            const stillBusy = Boolean(state.speaking || state.speechLoading || (window.speechSynthesis && window.speechSynthesis.speaking));
+            const stillBusy = Boolean(state.speaking || state.speechLoading);
             if (token === state.kronologiTourToken && state.kronologiTourPlaying && !stillBusy) {
               advanceNow();
             }
@@ -5595,9 +5470,6 @@
       const curPreset = getAmbientPreset().id;
       const curVol = Math.round((Number(state.saved.ambientVolume) || 1) * 100);
       const curPersona = getNarratorPersona();
-      const curVoiceStyle = getVoiceStyle().id;
-      const voiceChoices = getVoiceChoices();
-      const hasSpeech = typeof window !== "undefined" && ("speechSynthesis" in window);
 
       document.getElementById("settings-modal-body").innerHTML = `
         <div class="row-between">
@@ -5609,13 +5481,13 @@
           <div class="row-between" style="gap:10px;">
             <div>
               <strong style="font-size:14px;display:block;">Pilihan Suara Narator</strong>
-              <span style="font-size:12px;color:var(--text-muted);">Pilih gaya pencerita untuk bab materi &amp; tur kronologi</span>
+              <span style="font-size:12px;color:var(--text-muted);">Pilih gaya pencerita offline untuk bab materi &amp; tur kronologi</span>
             </div>
             <button type="button" class="chip ${state.speaking || state.speechLoading ? 'active' : ''}" style="min-height:36px;padding:6px 12px;white-space:nowrap;" onclick="testNarrationVoice()">
               ${state.speechLoading ? "⏳ Menyiapkan..." : state.speaking ? "⏹ Stop" : "🔊 Tes Suara"}
             </button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
             ${Object.values(NARRATOR_PERSONAS).map(p => `
               <button type="button" class="chip ${curPersona.id === p.id ? 'active' : ''}" style="padding:10px;text-align:left;display:grid;gap:3px;height:auto;line-height:1.25;" onclick="selectNarratorPersona('${p.id}')">
                 <strong style="font-size:12.5px;">${p.icon} ${p.name}</strong>
@@ -5628,42 +5500,13 @@
               ${esc(state.speechError)}
             </div>
           ` : ``}
-          ${hasSpeech ? `
-            <details ${curPersona.mode === "device" ? "open" : ""} style="border-top:1px solid var(--border);padding-top:8px;">
-              <summary style="font-size:12px;font-weight:700;color:var(--text-muted);cursor:pointer;user-select:none;">
-                Setelan Suara Perangkat / Offline (${esc(VOICE_STYLES[curVoiceStyle]?.name || "Standar")})
-              </summary>
-              <div style="display:grid;gap:8px;margin-top:8px;">
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-                  ${Object.values(VOICE_STYLES).map(v => `
-                    <button type="button" class="chip ${curVoiceStyle === v.id ? 'active' : ''}" style="padding:7px 9px;font-size:12px;" onclick="selectVoiceStyle('${v.id}')">
-                      ${v.name}
-                    </button>
-                  `).join("")}
-                </div>
-                ${voiceChoices.length ? `
-                  <div>
-                    <label style="font-size:11.5px;font-weight:600;display:block;margin-bottom:4px;color:var(--text-muted);">Suara Bawaan Perangkat</label>
-                    <select onchange="selectVoiceUri(this.value)" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;">
-                      <option value="" ${!state.saved.voiceUri ? 'selected' : ''}>Otomatis Terbaik (Sesuai Pilihan Narator)</option>
-                      ${voiceChoices.map(v => `
-                        <option value="${esc(v.voiceURI)}" ${state.saved.voiceUri === v.voiceURI ? 'selected' : ''}>
-                          ${esc(v.name)} (${esc(v.lang)})
-                        </option>
-                      `).join("")}
-                    </select>
-                  </div>
-                ` : ``}
-              </div>
-            </details>
-          ` : ``}
         </div>
 
         <div style="padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface-var);display:grid;gap:10px;">
           <div class="row-between" style="gap:12px;">
             <div>
               <strong style="font-size:14px;display:block;">Pilihan Suara Latar Islami</strong>
-              <span style="font-size:12px;color:var(--text-muted);">Otomatis meredup saat narasi dibacakan</span>
+              <span style="font-size:12px;color:var(--text-muted);">Otomatis meredup saat narator bercerita</span>
             </div>
             <button type="button" class="chip ${ambientOn ? 'active' : ''}" style="min-width:78px;min-height:36px;padding:6px 12px;" onclick="toggleAmbientSound()" aria-pressed="${ambientOn}">
               ${ambientOn ? "Nyala" : "Mati"}
@@ -6830,7 +6673,7 @@
       const total = CHAPTERS.length;
       const pts = getTotalSirahPoints();
       const badgesCount = (state.saved.badges || []).length;
-      const canNarrate = canUseOfflineAudioFiles() || (typeof window !== "undefined" && ("speechSynthesis" in window));
+      const canNarrate = true;
       const activeNarrator = getNarratorPersona();
 
       return `
